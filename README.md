@@ -11,6 +11,8 @@ An end-to-end simulation and motion-control pipeline for a **2-DOF (RR) robotic 
 ### Simulation Results (Cartesian Tracking / Scope)
 <img width="959" height="505" alt="image" src="https://github.com/user-attachments/assets/b6373f0f-c99d-4374-aa7f-095be5a5f054" />
 
+### Simulink Model
+<img width="917" height="377" alt="image" src="https://github.com/user-attachments/assets/dfeb02fb-4cd5-416f-b2e5-e100eda71a50" />
 
 
 ---
