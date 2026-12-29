@@ -7,15 +7,6 @@ An end-to-end simulation and motion-control pipeline for a **2-DOF (RR) robotic 
 ### Kinematic Manipulator & Frame Assignment
 <img width="236" height="252" alt="image" src="https://github.com/user-attachments/assets/bbbd8d49-3c64-4065-ac83-566447500627" />
 
-
-### Simulation Results (Cartesian Tracking / Scope)
-<img width="959" height="505" alt="image" src="https://github.com/user-attachments/assets/b6373f0f-c99d-4374-aa7f-095be5a5f054" />
-
-### Simulink Model
-<img width="917" height="377" alt="image" src="https://github.com/user-attachments/assets/dfeb02fb-4cd5-416f-b2e5-e100eda71a50" />
-
-
----
 ## Mathematical Derivations & Calculations
 
 ### 1. Denavit–Hartenberg (DH) Transformation Matrices
@@ -23,7 +14,7 @@ An end-to-end simulation and motion-control pipeline for a **2-DOF (RR) robotic 
 Using the standard DH convention, the homogeneous transformation matrix from frame $i-1$ to frame $i$ is:
 
 $$
-{}^{i-1}T_i =
+T_{i-1,i} =
 \begin{bmatrix}
 \cos\theta_i & -\sin\theta_i\cos\alpha_i & \sin\theta_i\sin\alpha_i & a_i\cos\theta_i \\
 \sin\theta_i & \cos\theta_i\cos\alpha_i & -\cos\theta_i\sin\alpha_i & a_i\sin\theta_i \\
@@ -33,16 +24,16 @@ $$
 $$
 
 With the physical dimensions:
-- $d_1 = 0.25\ \text{m}$
-- $a_1 = 0.10\ \text{m}$
-- $a_2 = 0.30\ \text{m}$
+- $d_1 = 0.25\ \mathrm{m}$
+- $a_1 = 0.10\ \mathrm{m}$
+- $a_2 = 0.30\ \mathrm{m}$
 
 #### Link 1 ($0 \to 1$): $\theta_1 = q_1,\ d_1 = 0.25,\ a_1 = 0.10,\ \alpha_1 = -90^\circ$
 
 Since $\cos(-90^\circ) = 0$ and $\sin(-90^\circ) = -1$:
 
 $$
-{}^0T_1 =
+T_{0,1} =
 \begin{bmatrix}
 \cos q_1 & 0 & -\sin q_1 & a_1\cos q_1 \\
 \sin q_1 & 0 & \cos q_1 & a_1\sin q_1 \\
@@ -56,7 +47,7 @@ $$
 *(Note: Using the simulation convention where $q_2 = 0$ corresponds to the link extending horizontally along the radial axis.)*
 
 $$
-{}^1T_2 =
+T_{1,2} =
 \begin{bmatrix}
 \cos q_2 & -\sin q_2 & 0 & a_2\cos q_2 \\
 \sin q_2 & \cos q_2 & 0 & a_2\sin q_2 \\
@@ -69,10 +60,10 @@ $$
 
 ### 2. Forward Kinematics (FK)
 
-Multiplying ${}^0T_2 = {}^0T_1 \cdot {}^1T_2$ yields the Tool Center Point (TCP) position vector from the last column:
+Multiplying $T_{0,2} = T_{0,1} \cdot T_{1,2}$ yields the Tool Center Point (TCP) position vector from the last column:
 
 $$
-\mathbf{p}_{\text{tcp}} =
+\mathbf{p}_{\mathrm{tcp}} =
 \begin{bmatrix} x \\ y \\ z \end{bmatrix} =
 \begin{bmatrix}
 (a_1 + a_2\cos q_2)\cos q_1 \\
@@ -91,17 +82,17 @@ $$
 
 ### 3. Inverse Kinematics (IK)
 
-Given a reachable Cartesian target $\mathbf{p}_{\text{tcp}} = [x,\ y,\ z]^T$:
+Given a reachable Cartesian target $\mathbf{p}_{\mathrm{tcp}} = [x,\ y,\ z]^T$:
 
 1. **Joint 1 (Waist Yaw, $q_1$):**
    From $\frac{y}{x} = \frac{r\sin q_1}{r\cos q_1} = \tan q_1$:
-   $$q_1 = \operatorname{atan2}(y,\ x)$$
+   $$q_1 = \mathrm{atan2}(y,\ x)$$
 
 2. **Joint 2 (Shoulder Pitch, $q_2$):**
    Rearranging the FK equations for $r$ and $z$:
    $$\cos q_2 = \frac{r - a_1}{a_2}, \qquad \sin q_2 = \frac{d_1 - z}{a_2}$$
    Taking the two-argument arctangent (the positive scale factor $a_2$ cancels):
-   $$q_2 = \operatorname{atan2}(d_1 - z,\ r - a_1)$$
+   $$q_2 = \mathrm{atan2}(d_1 - z,\ r - a_1)$$
 
 ---
 
@@ -119,36 +110,45 @@ $$
 \left(\sqrt{x^2 + y^2} - a_1\right)^2 + (z - d_1)^2 = a_2^2
 $$
 
-Plugging in the arm parameters ($d_1 = 0.25\ \text{m}$, $a_1 = 0.10\ \text{m}$, $a_2 = 0.30\ \text{m}$):
+Plugging in the arm parameters ($d_1 = 0.25\ \mathrm{m}$, $a_1 = 0.10\ \mathrm{m}$, $a_2 = 0.30\ \mathrm{m}$):
 
 $$
 \left(\sqrt{x^2 + y^2} - 0.10\right)^2 + (z - 0.25)^2 = 0.09
 $$
 
 **Bounding-Box Limits:**
-- **Maximum radial reach:** $r_{\max} = a_1 + a_2 = 0.40\ \text{m}$
-- **Minimum radial reach:** $r_{\min} = a_1 - a_2 = -0.20\ \text{m}$ (folds past center axis)
-- **Vertical range:** $z \in [d_1 - a_2,\ d_1 + a_2] = [-0.05,\ 0.55]\ \text{m}$
+- **Maximum radial reach:** $r_{\max} = a_1 + a_2 = 0.40\ \mathrm{m}$
+- **Minimum radial reach:** $r_{\min} = a_1 - a_2 = -0.20\ \mathrm{m}$ (folds past center axis)
+- **Vertical range:** $z \in [d_1 - a_2,\ d_1 + a_2] = [-0.05,\ 0.55]\ \mathrm{m}$
 
 ---
 
 ### 5. Numerical Verification Examples
 
-#### Valid Target Check: $q = [0.28\ \text{rad},\ 0.50\ \text{rad}]^T$
+#### Valid Target Check: $q = [0.28\ \mathrm{rad},\ 0.50\ \mathrm{rad}]^T$
 - **Forward Kinematics:**
-  - $r = 0.10 + 0.30\cos(0.50) \approx 0.10 + 0.2633 = 0.3633\ \text{m}$
-  - $x = 0.3633\cos(0.28) \approx \mathbf{0.3491\ \text{m}}$
-  - $y = 0.3633\sin(0.28) \approx \mathbf{0.1004\ \text{m}}$
-  - $z = 0.25 - 0.30\sin(0.50) \approx \mathbf{0.1062\ \text{m}}$
+  - $r = 0.10 + 0.30\cos(0.50) \approx 0.10 + 0.2633 = 0.3633\ \mathrm{m}$
+  - $x = 0.3633\cos(0.28) \approx \mathbf{0.3491\ \mathrm{m}}$
+  - $y = 0.3633\sin(0.28) \approx \mathbf{0.1004\ \mathrm{m}}$
+  - $z = 0.25 - 0.30\sin(0.50) \approx \mathbf{0.1062\ \mathrm{m}}$
 - **Inverse Kinematics Round-Trip:**
-  - $q_1 = \operatorname{atan2}(0.1004,\ 0.3491) \approx \mathbf{0.28\ \text{rad}}$
-  - $q_2 = \operatorname{atan2}(0.25 - 0.1062,\ 0.3633 - 0.10) = \operatorname{atan2}(0.1438,\ 0.2633) \approx \mathbf{0.50\ \text{rad}}$
+  - $q_1 = \mathrm{atan2}(0.1004,\ 0.3491) \approx \mathbf{0.28\ \mathrm{rad}}$
+  - $q_2 = \mathrm{atan2}(0.25 - 0.1062,\ 0.3633 - 0.10) = \mathrm{atan2}(0.1438,\ 0.2633) \approx \mathbf{0.50\ \mathrm{rad}}$
 
-#### Unreachable Target Check: $\mathbf{p}_{\text{tcp}} = [1,\ 2,\ 3]^T\ \text{m}$
-- $r = \sqrt{1^2 + 2^2} = \sqrt{5} \approx 2.236\ \text{m}$
+#### Unreachable Target Check: $\mathbf{p}_{\mathrm{tcp}} = [1,\ 2,\ 3]^T\ \mathrm{m}$
+- $r = \sqrt{1^2 + 2^2} = \sqrt{5} \approx 2.236\ \mathrm{m}$
 - Distance from shoulder joint:
-  $$d_{\text{shoulder}} = \sqrt{(2.236 - 0.10)^2 + (3.00 - 0.25)^2} \approx 3.48\ \text{m} \gg a_2\ (0.30\ \text{m})$$
-- Because $3.48\ \text{m} > 0.30\ \text{m}$, the point lies far outside the manipulator's workspace.
+  $$d_{\mathrm{shoulder}} = \sqrt{(2.236 - 0.10)^2 + (3.00 - 0.25)^2} \approx 3.48\ \mathrm{m} \gg a_2\ (0.30\ \mathrm{m})$$
+- Because $3.48\ \mathrm{m} > 0.30\ \mathrm{m}$, the point lies far outside the manipulator's workspace.
+### Simulation Results (Cartesian Tracking / Scope)
+<img width="959" height="505" alt="image" src="https://github.com/user-attachments/assets/b6373f0f-c99d-4374-aa7f-095be5a5f054" />
+
+### Simulink Model
+<img width="917" height="377" alt="image" src="https://github.com/user-attachments/assets/dfeb02fb-4cd5-416f-b2e5-e100eda71a50" />
+
+
+---
+
 ## System Architecture
 
 ```text
